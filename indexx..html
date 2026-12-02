@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบความปลอดภัยเครือข่าย อุปกรณ์หลัก และศูนย์ข้อมูล 3 มิติ | NETSECCORE</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts: IBM Plex Sans Thai & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'IBM Plex Sans Thai', sans-serif;
+            background-color: #040812;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .cyber-grid {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(14, 165, 233, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(14, 165, 233, 0.05) 1px, transparent 1px);
+        }
+        .glass-panel {
+            background: rgba(11, 18, 33, 0.84);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 35px rgba(6, 182, 212, 0.22);
+        }
+        #canvas-3d-container {
+            position: relative;
+            width: 100%;
+            height: 660px;
+            border-radius: 1rem;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 40%, #0d192f 0%, #02050b 100%);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            touch-action: none;
+        }
+        @media (max-width: 768px) {
+            #canvas-3d-container {
+                height: 480px;
+            }
+        }
+    </style>
+</head>
+<body class="cyber-grid antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- แถบนำทางหลัก (Sticky Navigation) -->
+    <nav class="sticky top-0 z-50 glass-panel border-b border-cyan-500/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-bold text-white tracking-wide text-lg">NETSEC<span class="text-cyan-400">CORE</span> <span class="text-xs px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono-tech">v2.0 3D</span></span>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-6 text-sm font-medium">
+                    <a href="#simulator-3d" class="text-cyan-400 hover:text-cyan-300 transition flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        โมเดล 3D Data Center
+                    </a>
+                    <a href="#core-devices" class="text-slate-300 hover:text-white transition">อุปกรณ์เครือข่ายหลัก</a>
+                    <a href="#security-arch" class="text-slate-300 hover:text-white transition">ระบบความปลอดภัย</a>
+                    <a href="#enterprise-server" class="text-slate-300 hover:text-white transition">เซิร์ฟเวอร์องค์กร & SAN</a>
+                    <a href="#quiz-section" class="text-slate-300 hover:text-white transition">แบบทดสอบ</a>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-btn" aria-label="เปิดเมนู" class="text-slate-300 hover:text-white p-2.5 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- เมนูสำหรับหน้าจอมือถือ -->
+        <div id="mobile-menu" class="hidden md:hidden bg-slate-900/95 border-b border-slate-800 px-4 pt-2 pb-4 space-y-2 text-sm">
+            <a href="#simulator-3d" class="block py-2 text-cyan-400 font-semibold">โมเดล 3D Data Center</a>
+            <a href="#core-devices" class="block py-2 text-slate-300">อุปกรณ์เครือข่ายหลัก</a>
+            <a href="#security-arch" class="block py-2 text-slate-300">ระบบความปลอดภัยเครือข่าย</a>
+            <a href="#enterprise-server" class="block py-2 text-slate-300">เซิร์ฟเวอร์ระดับองค์กร & SAN</a>
+            <a href="#quiz-section" class="block py-2 text-slate-300">แบบทดสอบวัดความรู้</a>
+        </div>
+    </nav>
+
+    <!-- ส่วนหัวเรื่อง (Hero Section) -->
+    <header class="relative overflow-hidden pt-10 pb-14 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="text-center max-w-4xl mx-auto">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-mono-tech mb-5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    NEXT-GEN 3D SPINE-LEAF ARCHITECTURE • ZERO TRUST SECURITY
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-tight mb-5">
+                    ระบบความปลอดภัยเครือข่าย <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-emerald-400">อุปกรณ์หลัก</span><br>
+                    และศูนย์ข้อมูลเซิร์ฟเวอร์องค์กร 3 มิติ
+                </h1>
+                <p class="text-slate-300 text-base sm:text-lg leading-relaxed mb-7 max-w-3xl mx-auto">
+                    สำรวจสถาปัตยกรรมศูนย์ข้อมูลยุคใหม่แบบ Spine-Leaf 3 มิติ ครบครันด้วยเกราะป้องกัน NGFW, Load Balancer, Core Switch 400GbE, ตู้แร็คเซิร์ฟเวอร์ 42U เปิด-ปิดประตูได้ รางสายไฟเบอร์เหนือศีรษะ และระบบหล่อเย็น CRAC พร้อมจำลองการไหลของข้อมูลแบบโต้ตอบได้
+                </p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <a href="#simulator-3d" class="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold shadow-lg shadow-cyan-500/25 transition">
+                        เข้าสู่ห้องจำลอง 3D Data Center
+                    </a>
+                    <a href="#core-devices" class="px-6 py-3 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-200 font-semibold transition">
+                        ศึกษาอุปกรณ์เครือข่ายหลัก
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ส่วนที่ 1: ห้องจำลอง 3D DATA CENTER & DATA FLOW -->
+    <section id="simulator-3d" class="py-12 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between mb-6 gap-4">
+                <div>
+                    <span class="text-cyan-400 font-mono-tech text-xs tracking-wider uppercase">Interactive 3D Digital Twin v2.0</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">ห้องจำลอง 3D Data Center & การไหลของข้อมูล (Spine-Leaf Topology)</h2>
+                    <p class="text-slate-400 text-sm mt-1">
+                        คลิกที่โมเดลอุปกรณ์ 3D เพื่อดูสเปกฮาร์ดแวร์ • กดปุ่มเปิด/ปิดประตูตู้แร็คหรือเปลี่ยนโหมดการไหลของข้อมูลด้านล่าง
+                    </p>
+                </div>
+
+                <!-- ปุ่มควบคุมโหมดจำลองและเปิดประตูแร็ค -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setFlowMode('normal')" id="btn-mode-normal" class="px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/30 transition flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-slate-950"></span>
+                        1. ทราฟฟิกปกติ (TLS 1.3)
+                    </button>
+                    <button onclick="setFlowMode('attack')" id="btn-mode-attack" class="px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-rose-400 border border-rose-500/40 hover:bg-rose-950/50 transition flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                        2. โจมตี DDoS & NGFW บล็อก
+                    </button>
+                    <button onclick="setFlowMode('storage')" id="btn-mode-storage" class="px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-purple-300 border border-purple-500/40 hover:bg-purple-950/50 transition flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                        3. NVMe SAN Replication
+                    </button>
+                    <button onclick="toggleRackDoors()" id="btn-rack-doors" class="px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-950/50 transition flex items-center gap-1.5">
+                        เปิดประตูตู้แร็ค 42U
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- พื้นที่แสดงผล 3D WebGL -->
+                <div class="lg:col-span-8">
+                    <div id="canvas-3d-container" class="glow-cyan">
+                        <!-- แถบสถานะด้านบน -->
+                        <div class="absolute top-4 left-4 right-4 flex flex-wrap justify-between items-start pointer-events-none z-10 gap-2">
+                            <div class="glass-panel px-3.5 py-2 rounded-lg text-xs">
+                                <div class="text-slate-400 font-mono-tech">LIVE TELEMETRY</div>
+                                <div id="sim-status-text" class="text-cyan-400 font-bold mt-0.5">● NORMAL ENCRYPTED TRAFFIC (TLS 1.3 / IPsec)</div>
+                            </div>
+                            <div class="glass-panel px-3 py-2 rounded-lg text-[11px] font-mono-tech text-slate-300 hidden sm:block">
+                                คลิกซ้ายค้าง: หมุน 360° | ลูกกลิ้ง: ซูม | คลิกขวา: เลื่อน
+                            </div>
+                        </div>
+
+                        <!-- ปุ่มเลือกมุมกล้องด่วน 5 มุม -->
+                        <div class="absolute bottom-4 left-4 flex flex-wrap gap-1.5 z-10">
+                            <button onclick="setCameraView('overview')" class="px-2.5 py-2 rounded-md bg-slate-900/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 text-xs text-slate-200 transition">1. ภาพรวมห้อง</button>
+                            <button onclick="setCameraView('perimeter')" class="px-2.5 py-2 rounded-md bg-slate-900/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 text-xs text-slate-200 transition">2. แนวเกราะ NGFW & Router</button>
+                            <button onclick="setCameraView('spine')" class="px-2.5 py-2 rounded-md bg-slate-900/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 text-xs text-slate-200 transition">3. Spine Core Switch</button>
+                            <button onclick="setCameraView('aisle')" class="px-2.5 py-2 rounded-md bg-slate-900/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 text-xs text-slate-200 transition">4. Cold Aisle & ตู้แร็ค</button>
+                            <button onclick="setCameraView('storage')" class="px-2.5 py-2 rounded-md bg-slate-900/90 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 text-xs text-slate-200 transition">5. SAN Storage & Cooling</button>
+                        </div>
+
+                        <!-- คำอธิบายสีแพ็กเก็ต -->
+                        <div class="absolute bottom-4 right-4 glass-panel px-3 py-2 rounded-lg text-[11px] space-y-1 z-10 hidden sm:block">
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Inbound Request</div>
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Verified Response</div>
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Blocked DDoS Attack</div>
+                            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span> NVMe SAN Sync</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- แผงตรวจสอบฮาร์ดแวร์ (Hardware Inspector) -->
+                <div class="lg:col-span-4 flex flex-col gap-4">
+                    <div class="glass-panel rounded-2xl p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                                <span class="text-xs font-mono-tech text-cyan-400 uppercase">3D Hardware Inspector</span>
+                                <span id="inspector-badge" class="px-2 py-0.5 text-[11px] rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono-tech">ONLINE</span>
+                            </div>
+                            <h3 id="inspector-title" class="text-xl font-bold text-white">Spine-Leaf Data Center 3D</h3>
+                            <p id="inspector-subtitle" class="text-xs font-mono-tech text-slate-400 mt-0.5">คลิกที่อุปกรณ์ใดก็ได้ในฉาก 3D เพื่อตรวจสอบสเปก</p>
+                            <p id="inspector-desc" class="text-sm text-slate-300 mt-3 leading-relaxed">
+                                แบบจำลองศูนย์ข้อมูลองค์กรสมัยใหม่ ประกอบด้วย WAN Gateway, Border Core Router, เกราะป้องกัน NGFW แบบ Active-Active, Load Balancer, Spine-Leaf Core Switch 400GbE, ตู้แร็คเซิร์ฟเวอร์ 42U พร้อมระบบจัดเก็บข้อมูล All-Flash SAN และระบบหล่อเย็น CRAC
+                            </p>
+                            <div id="inspector-specs" class="mt-4 space-y-2 text-xs font-mono-tech bg-slate-950/80 p-3.5 rounded-xl border border-slate-800">
+                                <div class="flex justify-between"><span class="text-slate-400">Topology:</span><span class="text-cyan-300">2-Tier Spine-Leaf Fabric</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Perimeter:</span><span class="text-rose-300">Dual NGFW + Hex Shield</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Cooling:</span><span class="text-emerald-300">Hot/Cold Aisle Containment</span></div>
+                            </div>
+                        </div>
+
+                        <!-- เส้นทางการไหลของข้อมูล (Packet Pathway Trace) -->
+                        <div class="mt-5 pt-4 border-t border-slate-800">
+                            <div class="text-xs font-mono-tech text-amber-400 mb-2">PACKET PATHWAY TRACE</div>
+                            <div id="flow-explanation" class="text-xs text-slate-300 bg-slate-900/90 p-3 rounded-lg border border-slate-700/70 leading-relaxed">
+                                1. แพ็กเก็ตจากอินเทอร์เน็ตเข้าสู่ <strong>Border Router</strong><br>
+                                2. ผ่านเกราะป้องกัน <strong>NGFW & Load Balancer</strong><br>
+                                3. วิ่งบนรางไฟเบอร์เหนือศีรษะสู่ <strong>Spine Switch 400GbE</strong><br>
+                                4. กระจายสู่ <strong>Compute Racks</strong> และบันทึกลง <strong>SAN Storage</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ส่วนที่ 2: อุปกรณ์เครือข่ายคอมพิวเตอร์หลัก (Core Network Devices) -->
+    <section id="core-devices" class="py-16 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+                <div>
+                    <span class="text-cyan-400 font-mono-tech text-xs uppercase">Core Infrastructure Components</span>
+                    <h2 class="text-2xl sm:text-4xl font-bold text-white mt-1">อุปกรณ์เครือข่ายคอมพิวเตอร์หลัก (Core Network Devices)</h2>
+                    <p class="text-slate-400 text-sm sm:text-base mt-2 max-w-2xl">
+                        เจาะลึกหน้าที่การทำงาน ระดับชั้นในมาตรฐาน OSI Model และบทบาทสำคัญของอุปกรณ์หลักทั้ง 8 ชนิดที่ขับเคลื่อนเครือข่ายองค์กร
+                    </p>
+                </div>
+                <!-- ปุ่มกรองหมวดหมู่ -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterDevices('all')" class="device-filter-btn active px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition" data-filter="all">ทั้งหมด (8)</button>
+                    <button onclick="filterDevices('routing')" class="device-filter-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-filter="routing">Routing & Switching</button>
+                    <button onclick="filterDevices('security')" class="device-filter-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-filter="security">Security & Traffic</button>
+                    <button onclick="filterDevices('access')" class="device-filter-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-filter="access">Connectivity & Wireless</button>
+                </div>
+            </div>
+
+            <div id="devices-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                <!-- 1. Enterprise Router -->
+                <div class="device-card glass-panel rounded-2xl p-5 hover:border-cyan-400/50 transition flex flex-col justify-between" data-category="routing">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300 text-xs font-mono-tech font-semibold">OSI Layer 3</span>
+                            <span class="text-xs text-slate-400 font-mono-tech">IP / BGP / OSPF</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">1. Enterprise Router</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            อุปกรณ์จัดเส้นทางข้อมูลระหว่างเครือข่ายที่แตกต่างกัน (LAN เชื่อมต่อ WAN/Internet) วิเคราะห์ IP Address และเลือกเส้นทางที่ดีที่สุดผ่านโปรโตคอล BGP และ OSPF
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 text-xs text-cyan-400 font-mono-tech">หน้าที่หลัก: เชื่อมต่อข้ามเครือข่าย & NAT/Routing</div>
+                </div>
+
+                <!-- 2. Spine-Leaf Core Switch -->
+                <div class="device-card glass-panel rounded-2xl p-5 hover:border-cyan-400/50 transition flex flex-col justify-between" data-category="routing">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 text-xs font-mono-tech font-semibold">OSI Layer 2 & 3</span>
+                            <span class="text-xs text-slate-400 font-mono-tech">MAC / VLAN / VXLAN</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">2. Spine-Leaf Core Switch</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            สวิตช์แกนกลางความเร็วสูง 100G–400G ใช้ MAC Address Table ส่งข้อมูลตรงไปยังพอร์ตปลายทาง ลด Collision Domain และรองรับการแบ่งเครือข่ายย่อยด้วย VLAN/VXLAN
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 text-xs text-cyan-400 font-mono-tech">หน้าที่หลัก: สลับช่องสัญญาณความเร็วสูงระดับ Tbps</div>
+                </div>
+
+                <!-- 3. Next-Gen Firewall (NGFW) -->
+                <div class="device-card glass-panel rounded-2xl p-5 hover:border-rose-400/50 transition flex flex-col justify-between" data-category="security">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 text-xs font-mono-tech font-semibold">OSI Layer 3–7</span>
+                            <span class="text-xs text-slate-400 font-mono-tech">DPI / IPS / VPN</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">3. Next-Gen Firewall (NGFW)</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            ปราการด่านสำคัญที่คัดกรองทราฟฟิกขาเข้า-ขาออก ตรวจสอบลึกถึงระดับแอปพลิเคชัน (Deep Packet Inspection) ป้องกันการบุกรุก (IPS) มัลแวร์ และเข้ารหัส VPN
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 text-xs text-rose-400 font-mono-tech">หน้าที่หลัก: กรองทราฟฟิกและป้องกันภัยคุกคาม</div>
+                </div>
+
+                <!-- 4. Load Balancer (ADC) -->
+                <div class="device-card glass-panel rounded-2xl p-5 hover:border-emerald-400/50 transition flex flex-col justify-between" data-category="security">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-mono-tech font-semibold">OSI Layer 4 & 7</span>
+                            <span class="text-xs text-slate-400 font-mono-tech">HA / SSL Offload</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">4. Load Balancer (ADC)</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            กระจายปริมาณการเรียกใช้งานไปยังเซิร์ฟเวอร์หลายเครื่องอย่างสมดุล ตรวจสอบสถานะเซิร์ฟเวอร์อัตโนมัติ (Health Check) และช่วยถอดรหัส SSL/TLS เพื่อลดภาระของเซิร์ฟเวอร์
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 text-xs text-emerald-400 font-mono-tech">หน้าที่หลัก: กระจายภาระงาน & High Availability</div>
+                </div>
+
+                <!-- 5. Enterprise Access Point -->
+                <div class="device-card glass-panel rounded-2xl p-5 hover:border-cyan-400/50 transition flex flex-col justify-between" data-category="access">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-purple-500/20 text-purple-300 text-xs font-mono-tech font-semibold">OSI Layer 1 & 2</span>
+                            <span class="text-xs text-slate-400 font-mono-tech">Wi-Fi 6E / Wi-Fi 7</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">5. Enterprise Access Point</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            จุดกระจายสัญญาณไร้สายระดับองค์กร รองรับผู้ใช้งานพร้อมกันจำนวนมาก (MU-MIMO / OFDMA) เชื่อมต่อแบบ Roaming ไร้รอยต่อ และยืนยันตัวตนด้วยมาตรฐาน WPA3-Enterprise
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 text-xs text-purple-400 font-mono-tech">หน้าที่หลัก: เชื่อมต่อเครือข่ายไร้สายความเร็วสูง</div>
+                </div>
+
+                <!-- 6. Gateway & SD-WAN Appliance -->
+                <div class="device-card glass-panel rounded-2xl p-5 hover:border-cyan-400/50 transition flex flex-col justify-between" data-category="routing">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 text-xs font-mono-tech font-semibold">OSI Layer 1–7</span>
+                            <span class="text-xs text-slate-400 font-mono-tech">Protocol Translator</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">6. Gateway & SD-WAN Appliance</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            ประตูเชื่อมต่อระหว่างระบบเครือข่ายที่ใช้โปรโตคอลต่างกัน ทำหน้าที่แปลงโปรโตคอล และบริหารจัดการลิงก์ WAN หลายเส้นทาง (MPLS, Fiber, 5G) อัตโนมัติ
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 text-xs text-amber-400 font-mono-tech">หน้าที่หลัก: แปลงโปรโตคอล & เชื่อมต่อสาขา</div>
+                </div>
+
+                <!-- 7. Modem / Optical Terminal -->
+                <div class="device-card glass-panel rounded-2xl p-5 hover:border-cyan-400/50 transition flex flex-col justify-between" data-category="access">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-slate-700 text-slate-200 text-xs font-mono-tech font-semibold">OSI Layer 1 & 2</span>
+                            <span class="text-xs text-slate-400 font-mono-tech">Fiber / GPON / XGS</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">7. Modem / Optical Terminal</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            อุปกรณ์แปลงสัญญาณระหว่างโครงข่ายผู้ให้บริการอินเทอร์เน็ต (ISP) เช่น สัญญาณแสงไฟเบอร์ออปติก (Optical) ให้เป็นสัญญาณดิจิทัล Ethernet ที่อุปกรณ์องค์กรใช้งานได้
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 text-xs text-slate-400 font-mono-tech">หน้าที่หลัก: แปลงสัญญาณสื่อกลางจาก ISP</div>
+                </div>
+
+                <!-- 8. SmartNIC & Host Bus Adapter -->
+                <div class="device-card glass-panel rounded-2xl p-5 hover:border-cyan-400/50 transition flex flex-col justify-between" data-category="access">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-teal-500/20 text-teal-300 text-xs font-mono-tech font-semibold">OSI Layer 1 & 2</span>
+                            <span class="text-xs text-slate-400 font-mono-tech">25GbE / 100GbE SFP28</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">8. SmartNIC & Host Bus Adapter</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            การ์ดเชื่อมต่อเครือข่ายความเร็วสูงบนเซิร์ฟเวอร์ มี MAC Address เฉพาะตัว รองรับ Hardware Offload และเชื่อมต่อระบบ SAN Storage ผ่าน Fibre Channel / NVMe-oF
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 text-xs text-teal-400 font-mono-tech">หน้าที่หลัก: เชื่อมต่อเซิร์ฟเวอร์เข้าสู่เครือข่าย</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ส่วนที่ 3: สถาปัตยกรรมความปลอดภัย (Defense-in-Depth & Zero Trust) -->
+    <section id="security-arch" class="py-16 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-10">
+                <span class="text-rose-400 font-mono-tech text-xs uppercase">Defense-in-Depth & Zero Trust</span>
+                <h2 class="text-2xl sm:text-4xl font-bold text-white mt-1">ระบบความปลอดภัยเครือข่ายระดับองค์กร</h2>
+                <p class="text-slate-400 text-sm sm:text-base mt-2 max-w-3xl">
+                    การป้องกันเชิงลึกหลายชั้น (Defense-in-Depth) ผสานแนวคิด Zero Trust เพื่อปกป้องข้อมูลสำคัญจากการโจมตีทั้งภายนอกและภายในองค์กร
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="glass-panel rounded-2xl p-6 border-t-4 border-t-rose-500">
+                    <h3 class="text-xl font-bold text-white mb-2">1. Perimeter & DDoS Defense</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                        แนวป้องกันด่านหน้าสุดขององค์กร ประกอบด้วย Anti-DDoS Mitigation, Web Application Firewall (WAF) และ DMZ Zone เพื่อแยกเซิร์ฟเวอร์สาธารณะออกจากเครือข่ายภายใน
+                    </p>
+                    <ul class="space-y-2 text-xs text-slate-300 font-mono-tech">
+                        <li>▸ IPS/IDS ตรวจจับและบล็อกภัยคุกคามเรียลไทม์</li>
+                        <li>▸ WAF ป้องกัน SQL Injection & XSS</li>
+                        <li>▸ SSL/TLS Inspection ตรวจสอบทราฟฟิกเข้ารหัส</li>
+                    </ul>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 border-t-4 border-t-cyan-400">
+                    <h3 class="text-xl font-bold text-white mb-2">2. Zero Trust & Micro-Segmentation</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                        หลักการ "ไม่ไว้ใจใครโดยอัตโนมัติ (Never Trust, Always Verify)" แบ่งส่วนเครือข่ายย่อยระดับเซิร์ฟเวอร์ด้วย VLAN / VXLAN และควบคุมสิทธิ์ผ่าน NAC (802.1X) ป้องกันการลุกลามของ Ransomware
+                    </p>
+                    <ul class="space-y-2 text-xs text-slate-300 font-mono-tech">
+                        <li>▸ Multi-Factor Authentication (MFA)</li>
+                        <li>▸ East-West Traffic Inspection ภายใน Data Center</li>
+                        <li>▸ Least Privilege Access Control</li>
+                    </ul>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 border-t-4 border-t-emerald-400">
+                    <h3 class="text-xl font-bold text-white mb-2">3. SOC, SIEM & SOAR Monitoring</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                        ศูนย์เฝ้าระวังความปลอดภัยไซเบอร์ (SOC) ที่รวบรวม Log จากทุกอุปกรณ์เครือข่ายและเซิร์ฟเวอร์เข้าสู่ระบบ SIEM พร้อมใช้ AI และ SOAR ตอบสนองและกักกันภัยคุกคามอัตโนมัติในไม่กี่วินาที
+                    </p>
+                    <ul class="space-y-2 text-xs text-slate-300 font-mono-tech">
+                        <li>▸ 24/7 Real-time Telemetry & Log Correlation</li>
+                        <li>▸ EDR / XDR ป้องกันระดับเครื่องแม่ข่าย</li>
+                        <li>▸ Automated Incident Response Playbooks</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ส่วนที่ 4: เซิร์ฟเวอร์เก็บข้อมูลระดับองค์กร (SAN vs NAS & RAID) -->
+    <section id="enterprise-server" class="py-16 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-10">
+                <span class="text-purple-400 font-mono-tech text-xs uppercase">Enterprise Compute & Storage Infrastructure</span>
+                <h2 class="text-2xl sm:text-4xl font-bold text-white mt-1">เซิร์ฟเวอร์เก็บข้อมูลระดับองค์กรและสถาปัตยกรรม Data Center</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-panel rounded-2xl p-6">
+                    <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-purple-400"></span>
+                        ระบบจัดเก็บข้อมูลองค์กร: SAN vs NAS
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="bg-slate-900/80 p-4 rounded-xl border border-purple-500/30">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold text-purple-300">SAN (Storage Area Network)</span>
+                                <span class="text-xs font-mono-tech px-2 py-0.5 rounded bg-purple-500/20 text-purple-200">Block-Level Storage</span>
+                            </div>
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                                เครือข่ายจัดเก็บข้อมูลความเร็วสูงเฉพาะทาง เชื่อมต่อผ่าน <strong>Fibre Channel (FC)</strong> หรือ <strong>NVMe-oF</strong> มองเห็นพื้นที่เก็บข้อมูลเสมือนดิสก์ภายในเครื่อง เหมาะสำหรับฐานข้อมูลขนาดใหญ่ (ERP, Core Banking) และ Virtualization Cluster
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-900/80 p-4 rounded-xl border border-cyan-500/30">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold text-cyan-300">NAS (Network Attached Storage)</span>
+                                <span class="text-xs font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200">File-Level Storage</span>
+                            </div>
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                                อุปกรณ์จัดเก็บไฟล์ที่เชื่อมต่อผ่านเครือข่าย Ethernet มาตรฐาน ใช้งานผ่านโปรโตคอล <strong>SMB/CIFS</strong> และ <strong>NFS</strong> เหมาะสำหรับการแชร์ไฟล์ร่วมกันในองค์กร ระบบสำรองข้อมูล (Backup Repository) และคลังข้อมูลสื่อดิจิทัล
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                        เทคโนโลยีป้องกันข้อมูลสูญหาย (RAID) & มาตรฐานตู้แร็ค
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                            <div class="text-emerald-400 font-mono-tech font-bold text-sm">RAID 10 (1+0)</div>
+                            <p class="text-xs text-slate-300 mt-1">รวมความเร็วของ Striping และความปลอดภัยของ Mirroring รองรับดิสก์เสียได้พร้อมกัน เหมาะกับ Database หลัก</p>
+                        </div>
+                        <div class="bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                            <div class="text-cyan-400 font-mono-tech font-bold text-sm">RAID 6 (Dual Parity)</div>
+                            <p class="text-xs text-slate-300 mt-1">เก็บข้อมูล Parity สองชุด ทนทานต่อดิสก์เสียหายพร้อมกันได้ถึง 2 ลูก เหมาะกับคลังข้อมูลขนาดใหญ่</p>
+                        </div>
+                        <div class="bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                            <div class="text-amber-400 font-mono-tech font-bold text-sm">42U Rack & Hot-Swap</div>
+                            <p class="text-xs text-slate-300 mt-1">ตู้แร็คมาตรฐาน 42U ติดตั้ง Rack/Blade Server ที่ถอดเปลี่ยน Hard Drive, Fan และ Redundant PSU ได้โดยไม่ต้องปิดเครื่อง</p>
+                        </div>
+                        <div class="bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                            <div class="text-rose-400 font-mono-tech font-bold text-sm">Immutable Backup (3-2-1)</div>
+                            <p class="text-xs text-slate-300 mt-1">สำรองข้อมูล 3 ชุด ในสื่อ 2 ประเภท และเก็บนอกสถานที่ 1 ชุด พร้อมระบบป้องกันการแก้ไข (Immutable) สู้ Ransomware</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ส่วนที่ 5: แบบทดสอบวัดความรู้ 5 ข้อพร้อมเฉลยทันที -->
+    <section id="quiz-section" class="py-16">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-8">
+                <span class="text-cyan-400 font-mono-tech text-xs uppercase">Knowledge Assessment</span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">แบบทดสอบทบทวนความรู้สถาปัตยกรรมเครือข่ายและความปลอดภัย</h2>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-6 sm:p-8">
+                <div id="quiz-container" class="space-y-6"></div>
+                <div class="mt-6 pt-6 border-t border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                    <div id="quiz-score-display" class="text-sm font-mono-tech text-slate-300">
+                        ตอบคำถามให้ครบทั้ง 5 ข้อเพื่อดูผลคะแนนรวม
+                    </div>
+                    <button onclick="resetQuiz()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-400 border border-slate-700 transition">
+                        เริ่มทำแบบทดสอบใหม่
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ส่วนท้ายเว็บไซต์ (Footer) -->
+    <footer class="border-t border-slate-800/90 bg-slate-950/90 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-400">
+            <div><span class="font-bold text-white">NETSEC<span class="text-cyan-400">CORE</span></span> • Next-Gen 3D Data Center & Network Security</div>
+            <div class="font-mono-tech">HTML5 • Tailwind CSS • Three.js WebGL</div>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         สคริปต์สร้างโมเดล 3D SPINE-LEAF DATA CENTER และระบบโต้ตอบทั้งหมด
+         ===================================================================== -->
+    <script>
+        // เปิด-ปิดเมนูบนมือถือ
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        });
+
+        // ตัวแปรหลักของ Three.js Scene
+        const container = document.getElementById('canvas-3d-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030711, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(-14, 15, 22);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.03;
+        controls.minDistance = 7;
+        controls.maxDistance = 46;
+        controls.target.set(1, 2.5, -1);
+
+        // ระบบแสงสว่างภายในห้อง Data Center
+        const ambientLight = new THREE.AmbientLight(0x38bdf8, 0.5);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        mainLight.position.set(14, 26, 16);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 2048;
+        mainLight.shadow.mapSize.height = 2048;
+        scene.add(mainLight);
+
+        const cyanGlow = new THREE.PointLight(0x06b6d4, 1.8, 28);
+        cyanGlow.position.set(2, 6, 0);
+        scene.add(cyanGlow);
+
+        const roseGlow = new THREE.PointLight(0xf43f5e, 1.4, 20);
+        roseGlow.position.set(-6, 5, 5);
+        scene.add(roseGlow);
+
+        const purpleGlow = new THREE.PointLight(0xa855f7, 1.6, 24);
+        purpleGlow.position.set(10, 6, -4);
+        scene.add(purpleGlow);
+
+        // 1. พื้นยก (Raised Floor) และไฟ LED แนวช่องลมเย็น (Cold Aisle)
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(54, 42),
+            new THREE.MeshStandardMaterial({ color: 0x060b16, roughness: 0.3, metalness: 0.75 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const gridHelper = new THREE.GridHelper(52, 26, 0x0ea5e9, 0x162238);
+        gridHelper.position.y = 0.02;
+        scene.add(gridHelper);
+
+        function addFloorStrip(x, z, w, d, color) {
+            const strip = new THREE.Mesh(
+                new THREE.PlaneGeometry(w, d),
+                new THREE.MeshBasicMaterial({ color })
+            );
+            strip.rotation.x = -Math.PI / 2;
+            strip.position.set(x, 0.03, z);
+            scene.add(strip);
+        }
+        addFloorStrip(3.5, -1.0, 14, 0.16, 0x06b6d4);
+        addFloorStrip(3.5, 2.2, 14, 0.16, 0x06b6d4);
+
+        // 2. รางเดินสายไฟเบอร์ออปติกเหนือศีรษะ (Overhead Fiber Ladder Trays)
+        const trayMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
+        const overheadRail1 = new THREE.Mesh(new THREE.BoxGeometry(28, 0.14, 1.2), trayMat);
+        overheadRail1.position.set(-1, 6.4, 5.5);
+        scene.add(overheadRail1);
+
+        const overheadRail2 = new THREE.Mesh(new THREE.BoxGeometry(16, 0.14, 1.2), trayMat);
+        overheadRail2.position.set(3.5, 6.4, -3.5);
+        scene.add(overheadRail2);
+
+        const overheadCross = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.14, 10), trayMat);
+        overheadCross.position.set(2.5, 6.4, 1.0);
+        scene.add(overheadCross);
+
+        // ฟังก์ชันสร้างป้ายชื่อลอยเหนืออุปกรณ์ 3D
+        function createLabel(text, borderColor = '#38bdf8') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'rgba(4, 9, 20, 0.86)';
+            ctx.beginPath();
+            ctx.roundRect(20, 22, 472, 84, 18);
+            ctx.fill();
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 28px "IBM Plex Sans Thai", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, 65);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+            sprite.scale.set(4.4, 1.1, 1);
+            return sprite;
+        }
+
+        const interactiveObjects = [];
+        const ledIndicators = [];
+        const rackDoorPivots = [];
+        let doorsOpen = false;
+
+        function registerDevice(mesh, data) {
+            mesh.userData = data;
+            interactiveObjects.push(mesh);
+        }
+
+        // ==========================================
+        // A. WAN INTERNET GLOBE + ORBIT RING
+        // ==========================================
+        const wanGroup = new THREE.Group();
+        wanGroup.position.set(-15, 2.8, 5.5);
+        scene.add(wanGroup);
+
+        const globeMesh = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(1.45, 2),
+            new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.6, wireframe: true })
+        );
+        wanGroup.add(globeMesh);
+
+        const orbitRing = new THREE.Mesh(
+            new THREE.TorusGeometry(2.0, 0.04, 8, 48),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        orbitRing.rotation.x = Math.PI / 3;
+        wanGroup.add(orbitRing);
+
+        const wanLabel = createLabel('WAN / INTERNET', '#38bdf8');
+        wanLabel.position.set(0, 2.5, 0);
+        wanGroup.add(wanLabel);
+
+        registerDevice(globeMesh, {
+            title: 'WAN / Public Internet Gateway',
+            subtitle: 'External Untrusted Zone • Multi-Homed BGP',
+            badge: 'EXTERNAL WAN',
+            desc: 'เครือข่ายสาธารณะภายนอกองค์กร เชื่อมต่อผ่านสายไฟเบอร์ออปติกความเร็วสูงจากผู้ให้บริการ ISP 2 รายแบบสำรองอัตโนมัติ',
+            specs: [
+                ['Uplink:', 'Dual ISP 200Gbps Fiber'],
+                ['Routing:', 'BGP-4 Anti-DDoS Scrubbing'],
+                ['Zone:', 'Untrusted External']
+            ]
+        });
+
+        // ==========================================
+        // B. BORDER CORE ROUTER (L3)
+        // ==========================================
+        const routerGroup = new THREE.Group();
+        routerGroup.position.set(-10.2, 1.4, 5.5);
+        scene.add(routerGroup);
+
+        const routerPedestal = new THREE.Mesh(
+            new THREE.BoxGeometry(2.4, 1.6, 2.4),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.3 })
+        );
+        routerPedestal.position.y = -0.6;
+        routerGroup.add(routerPedestal);
+
+        const routerChassis = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 1.1, 2.5),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9, roughness: 0.2 })
+        );
+        routerChassis.castShadow = true;
+        routerGroup.add(routerChassis);
+
+        for (let i = -0.9; i <= 0.9; i += 0.3) {
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.1), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            led.position.set(i, 0.15, 1.28);
+            routerChassis.add(led);
+            ledIndicators.push(led);
+        }
+
+        const routerLabel = createLabel('BORDER ROUTER (L3)', '#60a5fa');
+        routerLabel.position.set(0, 1.8, 0);
+        routerGroup.add(routerLabel);
+
+        registerDevice(routerChassis, {
+            title: 'Enterprise Border Router (Layer 3)',
+            subtitle: 'BGP Edge Routing & IPsec VPN Concentrator',
+            badge: 'ACTIVE L3',
+            desc: 'อุปกรณ์จัดเส้นทางหลักที่ขอบเครือข่าย ทำหน้าที่เลือกเส้นทางส่งข้อมูลระหว่างองค์กรกับอินเทอร์เน็ต กรองแพ็กเก็ตเบื้องต้นด้วย ACL และเข้ารหัสอุโมงค์ข้อมูล IPsec VPN',
+            specs: [
+                ['Forwarding:', '800 Gbps Line-Rate'],
+                ['Protocols:', 'BGP, OSPF, MPLS, IPsec'],
+                ['Redundancy:', 'Dual Route Processor']
+            ]
+        });
+
+        // ==========================================
+        // C. DUAL NGFW CLUSTER + HEXAGONAL ENERGY SHIELD
+        // ==========================================
+        const fwGroup = new THREE.Group();
+        fwGroup.position.set(-5.2, 1.8, 5.5);
+        scene.add(fwGroup);
+
+        [-0.75, 0.75].forEach((offsetZ) => {
+            const unit = new THREE.Mesh(
+                new THREE.BoxGeometry(2.1, 2.8, 1.2),
+                new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.88, roughness: 0.2 })
+            );
+            unit.position.z = offsetZ;
+            unit.castShadow = true;
+            fwGroup.add(unit);
+
+            for (let y = -0.9; y <= 0.9; y += 0.45) {
+                const bar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.08), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+                bar.position.set(0, y, offsetZ > 0 ? 0.62 : -0.62);
+                unit.add(bar);
+                ledIndicators.push(bar);
+            }
+        });
+
+        const fwHitbox = new THREE.Mesh(
+            new THREE.BoxGeometry(2.3, 3.0, 2.8),
+            new THREE.MeshBasicMaterial({ visible: false })
+        );
+        fwGroup.add(fwHitbox);
+
+        // เกราะพลังงานรูปทรงหกเหลี่ยม (Hexagonal Energy Shield)
+        const shieldWall = new THREE.Mesh(
+            new THREE.CylinderGeometry(3.2, 3.2, 0.14, 6),
+            new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.2, side: THREE.DoubleSide })
+        );
+        shieldWall.rotation.z = Math.PI / 2;
+        shieldWall.position.set(-1.5, 0.7, 0);
+        fwGroup.add(shieldWall);
+
+        const shieldRim = new THREE.Mesh(
+            new THREE.TorusGeometry(3.15, 0.05, 6, 6),
+            new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+        );
+        shieldRim.rotation.y = Math.PI / 2;
+        shieldRim.position.set(-1.5, 0.7, 0);
+        fwGroup.add(shieldRim);
+
+        const fwLabel = createLabel('DUAL NGFW + IPS SHIELD', '#fb7185');
+        fwLabel.position.set(0, 3.1, 0);
+        fwGroup.add(fwLabel);
+
+        registerDevice(fwHitbox, {
+            title: 'Active-Active NGFW & IPS Cluster',
+            subtitle: 'Deep Packet Inspection & Zero Trust Gateway',
+            badge: 'PROTECTING',
+            desc: 'คลัสเตอร์ไฟร์วอลล์ยุคใหม่ทำงานคู่ขนาน ตรวจสอบแพ็กเก็ตลึกถึงระดับแอปพลิเคชัน (Layer 7) ป้องกันการโจมตี DDoS, Ransomware และถอดรหัสตรวจสอบทราฟฟิก TLS 1.3 แบบเรียลไทม์',
+            specs: [
+                ['IPS Throughput:', '240 Gbps Threat Prevention'],
+                ['Architecture:', 'Active-Active Stateful HA'],
+                ['Features:', 'DPI, Anti-Bot, SSL Inspection']
+            ]
+        });
+
+        // ==========================================
+        // D. APPLICATION LOAD BALANCER / WAF (L7)
+        // ==========================================
+        const lbGroup = new THREE.Group();
+        lbGroup.position.set(-0.6, 1.4, 5.5);
+        scene.add(lbGroup);
+
+        const lbBody = new THREE.Mesh(
+            new THREE.BoxGeometry(2.0, 1.8, 2.2),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.25 })
+        );
+        lbBody.castShadow = true;
+        lbGroup.add(lbBody);
+
+        for (let y = -0.5; y <= 0.5; y += 0.33) {
+            const led = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.08), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+            led.position.set(0, y, 1.12);
+            lbBody.add(led);
+            ledIndicators.push(led);
+        }
+
+        const lbLabel = createLabel('LOAD BALANCER / WAF', '#fbbf24');
+        lbLabel.position.set(0, 2.1, 0);
+        lbGroup.add(lbLabel);
+
+        registerDevice(lbBody, {
+            title: 'Application Load Balancer & WAF (L7)',
+            subtitle: 'Traffic Distribution & SSL Offloading',
+            badge: 'BALANCING',
+            desc: 'กระจายทราฟฟิกขาเข้าอย่างสมดุลไปยังคลัสเตอร์เซิร์ฟเวอร์ ป้องกันการโจมตีระดับเว็บแอปพลิเคชัน (WAF) และช่วยถอดรหัส SSL/TLS เพื่อเพิ่มความเร็วในการประมวลผล',
+            specs: [
+                ['Layer:', 'OSI Layer 4 & Layer 7'],
+                ['Algorithm:', 'Least Connections / AI Health'],
+                ['Security:', 'Integrated OWASP WAF']
+            ]
+        });
+
+        // ==========================================
+        // E. DUAL SPINE CORE SWITCHES 400GbE
+        // ==========================================
+        const spineGroup = new THREE.Group();
+        spineGroup.position.set(4.2, 1.8, 5.5);
+        scene.add(spineGroup);
+
+        [-0.85, 0.85].forEach((offsetX) => {
+            const spineChassis = new THREE.Mesh(
+                new THREE.BoxGeometry(1.3, 2.6, 2.6),
+                new THREE.MeshStandardMaterial({ color: 0x091326, metalness: 0.92, roughness: 0.18 })
+            );
+            spineChassis.position.x = offsetX;
+            spineChassis.castShadow = true;
+            spineGroup.add(spineChassis);
+
+            for (let row = -0.8; row <= 0.8; row += 0.4) {
+                for (let col = -0.9; col <= 0.9; col += 0.3) {
+                    const qsfp = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.12, 0.16, 0.16),
+                        new THREE.MeshBasicMaterial({ color: 0x10b981 })
+                    );
+                    qsfp.position.set(offsetX > 0 ? 0.68 : -0.68, row, col);
+                    spineChassis.add(qsfp);
+                    ledIndicators.push(qsfp);
+                }
+            }
+        });
+
+        const spineHitbox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.8, 2.8), new THREE.MeshBasicMaterial({ visible: false }));
+        spineGroup.add(spineHitbox);
+
+        const spineLabel = createLabel('DUAL SPINE SWITCH 400GbE', '#34d399');
+        spineLabel.position.set(0, 2.9, 0);
+        spineGroup.add(spineLabel);
+
+        registerDevice(spineHitbox, {
+            title: 'Dual Spine Core Switches (400GbE)',
+            subtitle: 'Non-Blocking VXLAN EVPN Fabric Core',
+            badge: '400GbE FABRIC',
+            desc: 'หัวใจหลักของสถาปัตยกรรม Spine-Leaf เชื่อมต่อแบบ Full-Mesh ไปยังทุกตู้แร็คเซิร์ฟเวอร์ด้วยความเร็ว 400GbE ความหน่วงต่ำระดับ Sub-microsecond พร้อมทำ Micro-segmentation ด้วย VXLAN',
+            specs: [
+                ['Fabric Capacity:', '25.6 Tbps Non-Blocking'],
+                ['Ports:', '64x 400GbE QSFP-DD'],
+                ['Topology:', 'Active-Active Spine-Leaf']
+            ]
+        });
+
+        // ==========================================
+        // F. ตู้แร็ค 42U 4 ตู้ (COMPUTE & ALL-FLASH NVMe SAN STORAGE)
+        // ==========================================
+        const rackConfigs = [
+            { x: -2.5, z: -3.5, name: 'WEB / API CLUSTER', type: 'compute', color: 0x06b6d4 },
+            { x: 1.5,  z: -3.5, name: 'CORE DATABASE CLUSTER', type: 'compute', color: 0x3b82f6 },
+            { x: 5.5,  z: -3.5, name: 'PRIMARY NVMe SAN', type: 'storage', color: 0xa855f7 },
+            { x: 9.5,  z: -3.5, name: 'REPLICA SAN / IMMUTABLE', type: 'storage', color: 0xec4899 }
+        ];
+
+        const rackCenters = [];
+
+        rackConfigs.forEach((cfg) => {
+            const rackGroup = new THREE.Group();
+            rackGroup.position.set(cfg.x, 2.8, cfg.z);
+            scene.add(rackGroup);
+            rackCenters.push(new THREE.Vector3(cfg.x, 2.6, cfg.z));
+
+            // โครงตู้เหล็ก 42U
+            const cabinet = new THREE.Mesh(
+                new THREE.BoxGeometry(2.4, 5.6, 2.8),
+                new THREE.MeshStandardMaterial({ color: 0x0c1322, metalness: 0.85, roughness: 0.3 })
+            );
+            cabinet.castShadow = true;
+            cabinet.receiveShadow = true;
+            rackGroup.add(cabinet);
+
+            // สวิตช์ Top-of-Rack (Leaf ToR Switch)
+            const leafSwitch = new THREE.Mesh(
+                new THREE.BoxGeometry(2.05, 0.34, 2.55),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.45 })
+            );
+            leafSwitch.position.set(0, 2.45, 0.12);
+            rackGroup.add(leafSwitch);
+
+            // เบลดเซิร์ฟเวอร์ / ดิสก์อาร์เรย์ NVMe 9 ชั้น
+            for (let u = -2.1; u <= 1.9; u += 0.48) {
+                const serverUnit = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.0, 0.36, 2.5),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.35 })
+                );
+                serverUnit.position.set(0, u, 0.12);
+                rackGroup.add(serverUnit);
+
+                for (let b = -0.8; b <= 0.8; b += 0.26) {
+                    const led = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.16, 0.07, 0.05),
+                        new THREE.MeshBasicMaterial({ color: cfg.color })
+                    );
+                    led.position.set(b, u, 1.4);
+                    rackGroup.add(led);
+                    ledIndicators.push(led);
+                }
+            }
+
+            // บานประตูตู้แร็คเปิด-ปิดได้ (Hinged Rack Door)
+            const doorPivot = new THREE.Group();
+            doorPivot.position.set(-1.12, 0, 1.46);
+            rackGroup.add(doorPivot);
+            rackDoorPivots.push(doorPivot);
+
+            const doorPanel = new THREE.Mesh(
+                new THREE.BoxGeometry(2.24, 5.4, 0.06),
+                new THREE.MeshPhysicalMaterial({
+                    color: cfg.color,
+                    transparent: true,
+                    opacity: 0.18,
+                    roughness: 0.12,
+                    metalness: 0.2
+                })
+            );
+            doorPanel.position.set(1.12, 0, 0);
+            doorPivot.add(doorPanel);
+
+            const handle = new THREE.Mesh(
+                new THREE.BoxGeometry(0.08, 0.65, 0.12),
+                new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9 })
+            );
+            handle.position.set(2.08, 0, 0.06);
+            doorPivot.add(handle);
+
+            const label = createLabel(cfg.name, cfg.type === 'storage' ? '#c084fc' : '#38bdf8');
+            label.position.set(0, 3.4, 0);
+            rackGroup.add(label);
+
+            const isStorage = cfg.type === 'storage';
+            registerDevice(cabinet, {
+                title: isStorage ? `All-Flash NVMe SAN (${cfg.name})` : `42U Compute Rack (${cfg.name})`,
+                subtitle: isStorage ? 'Enterprise Block Storage • RAID 10 + Immutable' : 'High-Density Blade Cluster + Dual Leaf ToR',
+                badge: isStorage ? 'SAN STORAGE' : 'COMPUTE RACK',
+                desc: isStorage
+                    ? 'ระบบจัดเก็บข้อมูลระดับองค์กรแบบ All-Flash NVMe-oF รองรับ IOPS สูงสุดหลายล้านครั้งต่อวินาที พร้อมทำ Synchronous Replication ข้ามตู้แร็คและ Immutable Snapshot ป้องกัน Ransomware'
+                    : 'ตู้แร็คเซิร์ฟเวอร์ประมวลผลความหนาแน่นสูง ติดตั้งสวิตช์ Leaf ToR คู่บนยอดตู้และแหล่งจ่ายไฟสำรองคู่ (Dual Redundant PSU) เพื่อความเสถียรสูงสุด 99.999%',
+                specs: isStorage
+                    ? [['Raw Capacity:', '2.4 PB NVMe Flash'], ['Data Protection:', 'RAID 10 + Sync Mirroring'], ['Protocol:', '64Gb Fibre Channel / NVMe-oF']]
+                    : [['Compute Nodes:', '9x 2U Dual-Socket Xeon'], ['Memory:', '4.5 TB DDR5 ECC / Rack'], ['Leaf Uplink:', '2x 400GbE to Spine']]
+            });
+        });
+
+        // ==========================================
+        // G. CRAC PRECISION COOLING & UPS POWER UNIT
+        // ==========================================
+        const facilityGroup = new THREE.Group();
+        facilityGroup.position.set(14.5, 2.6, -3.5);
+        scene.add(facilityGroup);
+
+        const cracUnit = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 5.2, 2.6),
+            new THREE.MeshStandardMaterial({ color: 0x0f2942, metalness: 0.7, roughness: 0.3 })
+        );
+        cracUnit.castShadow = true;
+        facilityGroup.add(cracUnit);
+
+        for (let y = -1.6; y <= 1.8; y += 0.4) {
+            const louver = new THREE.Mesh(
+                new THREE.BoxGeometry(2.1, 0.14, 0.1),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            louver.position.set(0, y, 1.33);
+            cracUnit.add(louver);
+        }
+
+        const cracLabel = createLabel('CRAC COOLING & UPS', '#38bdf8');
+        cracLabel.position.set(0, 3.2, 0);
+        facilityGroup.add(cracLabel);
+
+        registerDevice(cracUnit, {
+            title: 'Precision CRAC Cooling & Redundant UPS',
+            subtitle: 'Tier IV Power & Thermal Management',
+            badge: '2N REDUNDANT',
+            desc: 'ระบบปรับอากาศควบคุมความแม่นยำสูง (CRAC) ส่งลมเย็นเข้าสู่ช่อง Cold Aisle และระบบสำรองไฟฟ้า UPS + เครื่องกำเนิดไฟฟ้าสำรองแบบ 2N รองรับการทำงานต่อเนื่อง 24/7',
+            specs: [
+                ['Cold Aisle Temp:', '20.5 °C (Controlled)'],
+                ['Power Architecture:', '2N Dual-Bus UPS + Diesel Gen'],
+                ['Uptime Tier:', 'Tier IV Fault Tolerant']
+            ]
+        });
+
+        // ==========================================
+        // ท่อร้อยสายไฟเบอร์ออปติก (OVERHEAD & DIRECT LINKS)
+        // ==========================================
+        function createFiberPath(points, colorHex) {
+            const curve = new THREE.CatmullRomCurve3(points);
+            const tube = new THREE.Mesh(
+                new THREE.TubeGeometry(curve, 52, 0.055, 8, false),
+                new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.45 })
+            );
+            scene.add(tube);
+            return curve;
+        }
+
+        const pWAN = new THREE.Vector3(-15, 1.6, 5.5);
+        const pRouter = new THREE.Vector3(-10.2, 1.4, 5.5);
+        const pFW = new THREE.Vector3(-5.2, 1.4, 5.5);
+        const pLB = new THREE.Vector3(-0.6, 1.4, 5.5);
+        const pSpine = new THREE.Vector3(4.2, 1.6, 5.5);
+
+        const curveWanToRouter = createFiberPath([pWAN, pRouter], 0x38bdf8);
+        const curveRouterToFW = createFiberPath([pRouter, pFW], 0x38bdf8);
+        const curveFWToLB = createFiberPath([pFW, pLB], 0x10b981);
+        const curveLBToSpine = createFiberPath([pLB, pSpine], 0x10b981);
+
+        // เส้นทางบนรางไฟเบอร์เหนือศีรษะจาก Spine Switch ไปยังสวิตช์ ToR ของแต่ละตู้แร็ค
+        const rackCurves = rackCenters.map((rPos) => {
+            const upSpine = new THREE.Vector3(4.2, 6.3, 5.5);
+            const crossTray = new THREE.Vector3(2.5, 6.3, 1.0);
+            const aboveRack = new THREE.Vector3(rPos.x, 6.3, rPos.z);
+            const torPort = new THREE.Vector3(rPos.x, 5.2, rPos.z);
+            return createFiberPath([pSpine, upSpine, crossTray, aboveRack, torPort], 0x06b6d4);
+        });
+
+        // ลิงก์ซิงก์ข้อมูลความเร็วสูงระหว่าง Primary SAN และ Replica SAN
+        const sanSyncCurve = createFiberPath([
+            new THREE.Vector3(5.5, 4.0, -3.5),
+            new THREE.Vector3(7.5, 4.9, -3.5),
+            new THREE.Vector3(9.5, 4.0, -3.5)
+        ], 0xc084fc);
+
+        // ==========================================
+        // ระบบจำลองแพ็กเก็ตข้อมูลและการควบคุม
+        // ==========================================
+        let currentFlowMode = 'normal';
+        const packets = [];
+        const packetGeo = new THREE.SphereGeometry(0.17, 12, 12);
+
+        function spawnPacket(curve, color, speed, reverse = false, blockedAtFW = false) {
+            const mesh = new THREE.Mesh(packetGeo, new THREE.MeshBasicMaterial({ color }));
+            scene.add(mesh);
+            packets.push({ mesh, curve, progress: reverse ? 1 : 0, speed, reverse, blockedAtFW, deflectVel: null });
+        }
+
+        function clearPackets() {
+            packets.forEach(p => scene.remove(p.mesh));
+            packets.length = 0;
+        }
+
+        function toggleRackDoors() {
+            doorsOpen = !doorsOpen;
+            const btn = document.getElementById('btn-rack-doors');
+            btn.textContent = doorsOpen ? 'ปิดประตูตู้แร็ค 42U' : 'เปิดประตูตู้แร็ค 42U';
+        }
+
+        function setFlowMode(mode) {
+            currentFlowMode = mode;
+            clearPackets();
+
+            const btnNormal = document.getElementById('btn-mode-normal');
+            const btnAttack = document.getElementById('btn-mode-attack');
+            const btnStorage = document.getElementById('btn-mode-storage');
+
+            btnNormal.className = 'px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition flex items-center gap-1.5';
+            btnAttack.className = 'px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-rose-400 border border-rose-500/40 hover:bg-rose-950/50 transition flex items-center gap-1.5';
+            btnStorage.className = 'px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 text-purple-300 border border-purple-500/40 hover:bg-purple-950/50 transition flex items-center gap-1.5';
+
+            const statusEl = document.getElementById('sim-status-text');
+            const flowExpEl = document.getElementById('flow-explanation');
+
+            if (mode === 'normal') {
+                btnNormal.className = 'px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/30 transition flex items-center gap-1.5';
+                statusEl.innerHTML = '● NORMAL ENCRYPTED TRAFFIC (TLS 1.3 / IPsec)';
+                statusEl.className = 'text-cyan-400 font-bold mt-0.5';
+                shieldWall.material.color.setHex(0x06b6d4);
+                shieldWall.material.opacity = 0.16;
+                shieldRim.material.color.setHex(0x06b6d4);
+                flowExpEl.innerHTML = `
+                    1. แพ็กเก็ตจากอินเทอร์เน็ตเข้าสู่ <strong>Border Router</strong><br>
+                    2. ผ่านเกราะป้องกัน <strong>NGFW & Load Balancer</strong><br>
+                    3. วิ่งบนรางไฟเบอร์เหนือศีรษะสู่ <strong>Spine Switch 400GbE</strong><br>
+                    4. กระจายสู่ <strong>Compute Racks</strong> และบันทึกลง <strong>SAN Storage</strong>
+                `;
+            } else if (mode === 'attack') {
+                btnAttack.className = 'px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-rose-600 text-white shadow-lg shadow-rose-500/40 transition flex items-center gap-1.5';
+                statusEl.innerHTML = '▲ ALERT: DDoS VOLUMETRIC ATTACK — HEX SHIELD BLOCKING';
+                statusEl.className = 'text-rose-400 font-bold mt-0.5';
+                shieldWall.material.color.setHex(0xf43f5e);
+                shieldWall.material.opacity = 0.36;
+                shieldRim.material.color.setHex(0xf43f5e);
+                flowExpEl.innerHTML = `
+                    1. ทราฟฟิกโจมตี DDoS (สีแดง) พุ่งจาก WAN ผ่าน Router<br>
+                    2. <strong>Dual NGFW & Hex Shield</strong> ตรวจจับ Signature อันตราย<br>
+                    3. แพ็กเก็ตถูก <strong>Drop & Deflect</strong> กระเด็นออกหน้าแนวเกราะ<br>
+                    4. ระบบภายใน Data Center ทำงานได้ตามปกติ 100%
+                `;
+            } else if (mode === 'storage') {
+                btnStorage.className = 'px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-purple-600 text-white shadow-lg shadow-purple-500/40 transition flex items-center gap-1.5';
+                statusEl.innerHTML = '◆ HIGH-SPEED NVMe-oF SAN STORAGE REPLICATION ACTIVE';
+                statusEl.className = 'text-purple-400 font-bold mt-0.5';
+                shieldWall.material.color.setHex(0x06b6d4);
+                shieldWall.material.opacity = 0.16;
+                shieldRim.material.color.setHex(0x06b6d4);
+                flowExpEl.innerHTML = `
+                    1. <strong>Core Database</strong> เขียนข้อมูลลง Primary NVMe SAN<br>
+                    2. <strong>Primary SAN</strong> ทำ Synchronous Mirroring ไปยัง Replica SAN<br>
+                    3. เชื่อมต่อผ่าน <strong>64Gb Fibre Channel / NVMe-oF</strong><br>
+                    4. การันตี Zero Data Loss (RPO = 0) พร้อม Immutable Snapshot
+                `;
+            }
+        }
+
+        // ตัวเลือกมุมกล้องด่วน 5 มุม
+        function setCameraView(view) {
+            if (view === 'overview') {
+                camera.position.set(-14, 15, 22);
+                controls.target.set(1, 2.5, -1);
+            } else if (view === 'perimeter') {
+                camera.position.set(-8, 7.5, 14.5);
+                controls.target.set(-7, 2.2, 5.5);
+            } else if (view === 'spine') {
+                camera.position.set(4.2, 7.5, 13.5);
+                controls.target.set(4.2, 2.5, 4.5);
+            } else if (view === 'aisle') {
+                camera.position.set(-4, 6.5, 4.5);
+                controls.target.set(3.5, 2.6, -3.5);
+            } else if (view === 'storage') {
+                camera.position.set(11, 7.5, 5.5);
+                controls.target.set(8.5, 2.6, -3.5);
+            }
+        }
+
+        // ระบบ Raycaster คลิกอุปกรณ์ 3D เพื่อดูสเปกใน Hardware Inspector
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        renderer.domElement.addEventListener('pointerdown', (event) => {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(interactiveObjects, false);
+
+            if (intersects.length > 0) {
+                const data = intersects[0].object.userData;
+                if (data && data.title) {
+                    document.getElementById('inspector-title').textContent = data.title;
+                    document.getElementById('inspector-subtitle').textContent = data.subtitle;
+                    document.getElementById('inspector-badge').textContent = data.badge;
+                    document.getElementById('inspector-desc').textContent = data.desc;
+                    document.getElementById('inspector-specs').innerHTML = data.specs.map(s =>
+                        `<div class="flex justify-between"><span class="text-slate-400">${s[0]}</span><span class="text-cyan-300">${s[1]}</span></div>`
+                    ).join('');
+                }
+            }
+        });
+
+        // ลูปแอนิเมชันหลัก
+        let frameCount = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            frameCount++;
+
+            globeMesh.rotation.y += 0.008;
+            orbitRing.rotation.z -= 0.01;
+
+            // แอนิเมชันเปิด-ปิดบานประตูตู้แร็ค 42U
+            const targetAngle = doorsOpen ? -Math.PI * 0.58 : 0;
+            rackDoorPivots.forEach(pivot => {
+                pivot.rotation.y += (targetAngle - pivot.rotation.y) * 0.1;
+            });
+
+            // กะพริบไฟสถานะ LED
+            if (frameCount % 16 === 0) {
+                ledIndicators.forEach(led => {
+                    led.visible = Math.random() > 0.22;
+                });
+            }
+
+            // สร้างแพ็กเก็ตข้อมูลตามโหมดที่เลือก
+            if (currentFlowMode === 'normal') {
+                if (frameCount % 32 === 0) {
+                    spawnPacket(curveWanToRouter, 0x38bdf8, 0.028);
+                    spawnPacket(curveRouterToFW, 0x38bdf8, 0.028);
+                    spawnPacket(curveFWToLB, 0x10b981, 0.028);
+                    spawnPacket(curveLBToSpine, 0x10b981, 0.028);
+                    const targetRack = rackCurves[Math.floor(Math.random() * rackCurves.length)];
+                    spawnPacket(targetRack, 0x06b6d4, 0.018);
+                }
+                if (frameCount % 50 === 0) {
+                    const srcRack = rackCurves[Math.floor(Math.random() * rackCurves.length)];
+                    spawnPacket(srcRack, 0x34d399, 0.018, true);
+                }
+            } else if (currentFlowMode === 'attack') {
+                if (frameCount % 9 === 0) {
+                    spawnPacket(curveWanToRouter, 0xf43f5e, 0.036);
+                    spawnPacket(curveRouterToFW, 0xf43f5e, 0.036, false, true);
+                }
+                if (frameCount % 48 === 0) {
+                    spawnPacket(curveFWToLB, 0x10b981, 0.024);
+                    spawnPacket(curveLBToSpine, 0x10b981, 0.024);
+                    spawnPacket(rackCurves[0], 0x06b6d4, 0.018);
+                }
+            } else if (currentFlowMode === 'storage') {
+                if (frameCount % 20 === 0) {
+                    spawnPacket(rackCurves[1], 0x3b82f6, 0.022, true);
+                    spawnPacket(rackCurves[2], 0xa855f7, 0.022, false);
+                    spawnPacket(sanSyncCurve, 0xe879f9, 0.026, false);
+                }
+            }
+
+            // อัปเดตตำแหน่งและฟิสิกส์การกระเด็นออกของแพ็กเก็ต DDoS
+            for (let i = packets.length - 1; i >= 0; i--) {
+                const p = packets[i];
+
+                if (p.deflectVel) {
+                    p.mesh.position.add(p.deflectVel);
+                    p.deflectVel.y -= 0.013;
+                    if (p.mesh.position.y < -0.5) {
+                        scene.remove(p.mesh);
+                        packets.splice(i, 1);
+                    }
+                    continue;
+                }
+
+                if (!p.reverse) {
+                    p.progress += p.speed;
+                    if (p.blockedAtFW && p.progress >= 0.72) {
+                        p.deflectVel = new THREE.Vector3(
+                            -0.09 - Math.random() * 0.07,
+                            0.14 + Math.random() * 0.08,
+                            (Math.random() - 0.5) * 0.22
+                        );
+                        continue;
+                    }
+                    if (p.progress >= 1) {
+                        scene.remove(p.mesh);
+                        packets.splice(i, 1);
+                        continue;
+                    }
+                } else {
+                    p.progress -= p.speed;
+                    if (p.progress <= 0) {
+                        scene.remove(p.mesh);
+                        packets.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                const pos = p.curve.getPointAt(Math.min(Math.max(p.progress, 0), 1));
+                p.mesh.position.copy(pos);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // ปรับขนาด Canvas อัตโนมัติเมื่อหน้าจอเปลี่ยนขนาด
+        window.addEventListener('resize', () => {
+            if (!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        window.onload = function () {
+            setFlowMode('normal');
+            animate();
+        };
+
+        // ฟังก์ชันกรองหมวดหมู่อุปกรณ์เครือข่าย
+        function filterDevices(category) {
+            document.querySelectorAll('.device-filter-btn').forEach(btn => {
+                btn.className = btn.dataset.filter === category
+                    ? 'device-filter-btn active px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition'
+                    : 'device-filter-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+            });
+            document.querySelectorAll('.device-card').forEach(card => {
+                card.style.display = (category === 'all' || card.dataset.category === category) ? 'flex' : 'none';
+            });
+        }
+
+        // ระบบแบบทดสอบ 5 ข้อพร้อมเฉลยทันที
+        const quizData = [
+            {
+                q: '1. อุปกรณ์เครือข่ายใดทำหน้าที่วิเคราะห์ IP Address และจัดเส้นทางส่งข้อมูลข้ามเครือข่ายที่แตกต่างกันในระดับ OSI Layer 3?',
+                options: ['Layer-2 Switch', 'Enterprise Router', 'Repeater', 'Patch Panel'],
+                answer: 1,
+                explanation: 'Enterprise Router ทำงานในระดับ Layer 3 (Network Layer) โดยใช้ IP Address และตาราง Routing Table เพื่อจัดเส้นทางข้ามเครือข่าย'
+            },
+            {
+                q: '2. สถาปัตยกรรมเครือข่าย Data Center แบบใดที่เชื่อมต่อสวิตช์ชั้นบน (Spine) เข้ากับสวิตช์ประจำตู้แร็ค (Leaf) แบบ Full-Mesh เพื่อความเร็วสูงและความหน่วงต่ำ?',
+                options: ['Bus Topology', 'Spine-Leaf Architecture', 'Token Ring', 'Daisy Chain'],
+                answer: 1,
+                explanation: 'Spine-Leaf Architecture ช่วยให้ทุกตู้แร็คเชื่อมต่อถึงกันด้วยจำนวน Hop ที่เท่ากันและแบนด์วิดท์สูงสม่ำเสมอ'
+            },
+            {
+                q: '3. แนวคิดความปลอดภัย "Zero Trust Architecture" ยึดหลักการสำคัญข้อใด?',
+                options: ['เชื่อถือทุกอุปกรณ์ที่อยู่ในห้อง Data Center', 'ไม่ไว้ใจการเชื่อมต่อใดๆ โดยอัตโนมัติ ต้องตรวจสอบและยืนยันสิทธิ์ทุกครั้ง', 'ปิดการใช้งาน Firewall ภายในองค์กร', 'ใช้รหัสผ่านเดียวกันทั้งองค์กร'],
+                answer: 1,
+                explanation: 'Zero Trust ยึดหลัก "Never Trust, Always Verify" ตรวจสอบสิทธิ์ทุกคำขอทั้งจากภายนอกและภายในเครือข่าย'
+            },
+            {
+                q: '4. ระบบจัดเก็บข้อมูลระดับองค์กรประเภทใดที่เชื่อมต่อแบบ Block-Level ผ่าน Fibre Channel หรือ NVMe-oF และเหมาะสำหรับฐานข้อมูลขนาดใหญ่?',
+                options: ['SAN (Storage Area Network)', 'USB Flash Drive', 'Hub Ethernet', 'Access Point'],
+                answer: 0,
+                explanation: 'SAN (Storage Area Network) ให้บริการพื้นที่จัดเก็บข้อมูลระดับ Block-Level ความเร็วสูงและความหน่วงต่ำ เหมาะกับฐานข้อมูลองค์กร'
+            },
+            {
+                q: '5. มาตรฐาน RAID ใดที่ผสานทั้งความเร็ว (Striping) และความปลอดภัย (Mirroring) โดยนิยมใช้กับเซิร์ฟเวอร์ฐานข้อมูลที่ต้องการประสิทธิภาพสูง?',
+                options: ['RAID 0', 'RAID 10 (1+0)', 'JBOD', 'Single Disk'],
+                answer: 1,
+                explanation: 'RAID 10 รวมจุดเด่นของ RAID 1 (Mirroring) และ RAID 0 (Striping) ทำให้ได้ทั้งความเร็วและความทนทานต่อความเสียหายของดิสก์'
+            }
+        ];
+
+        const userAnswers = new Array(quizData.length).fill(null);
+
+        function renderQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            quizContainer.innerHTML = quizData.map((item, qIdx) => {
+                const answered = userAnswers[qIdx] !== null;
+                const optionsHtml = item.options.map((opt, oIdx) => {
+                    let btnStyle = 'bg-slate-900/80 border-slate-700 text-slate-200 hover:border-cyan-400';
+                    if (answered) {
+                        if (oIdx === item.answer) btnStyle = 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-semibold';
+                        else if (oIdx === userAnswers[qIdx]) btnStyle = 'bg-rose-500/20 border-rose-400 text-rose-300';
+                        else btnStyle = 'bg-slate-900/40 border-slate-800 text-slate-500';
+                    }
+                    return `<button onclick="selectAnswer(${qIdx}, ${oIdx})" ${answered ? 'disabled' : ''} class="w-full text-left px-4 py-3 rounded-xl border text-sm transition ${btnStyle}">${opt}</button>`;
+                }).join('');
+
+                const feedbackHtml = answered ? `
+                    <div class="mt-3 p-3 rounded-lg text-xs ${userAnswers[qIdx] === item.answer ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/30' : 'bg-rose-950/60 text-rose-300 border border-rose-500/30'}">
+                        <strong>${userAnswers[qIdx] === item.answer ? '✓ ถูกต้อง:' : '✕ ยังไม่ถูกต้อง:'}</strong> ${item.explanation}
+                    </div>` : '';
+
+                return `
+                    <div class="border-b border-slate-800/80 pb-6 last:border-b-0 last:pb-0">
+                        <p class="font-semibold text-white text-base mb-3">${item.q}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${optionsHtml}</div>
+                        ${feedbackHtml}
+                    </div>`;
+            }).join('');
+
+            const answeredCount = userAnswers.filter(a => a !== null).length;
+            const correctCount = userAnswers.filter((a, idx) => a === quizData[idx].answer).length;
+            const scoreEl = document.getElementById('quiz-score-display');
+            if (answeredCount === 0) {
+                scoreEl.textContent = 'ตอบคำถามให้ครบทั้ง 5 ข้อเพื่อดูผลคะแนนรวม';
+                scoreEl.className = 'text-sm font-mono-tech text-slate-400';
+            } else if (answeredCount < quizData.length) {
+                scoreEl.textContent = `ความคืบหน้า: ตอบแล้ว ${answeredCount}/${quizData.length} ข้อ (ถูก ${correctCount} ข้อ)`;
+                scoreEl.className = 'text-sm font-mono-tech text-cyan-400';
+            } else {
+                scoreEl.textContent = `สรุปผลคะแนน: ได้ ${correctCount} เต็ม ${quizData.length} คะแนน (${(correctCount / quizData.length) * 100}%)`;
+                scoreEl.className = 'text-sm font-mono-tech text-emerald-400 font-bold';
+            }
+        }
+
+        function selectAnswer(qIdx, oIdx) {
+            if (userAnswers[qIdx] !== null) return;
+            userAnswers[qIdx] = oIdx;
+            renderQuiz();
+        }
+
+        function resetQuiz() {
+            userAnswers.fill(null);
+            renderQuiz();
+        }
+
+        renderQuiz();
+    </script>
+</body>
+</html>
